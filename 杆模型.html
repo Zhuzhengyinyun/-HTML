@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
+    <title>竖直平面杆模型 · 手机优化版</title>
+    <style>
+        /* 全局样式，手机友好 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #1e1e2f;
+            color: #f0f0f0;
+            margin: 0;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background-color: #2a2a3a;
+            border-radius: 24px;
+            padding: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .title {
+            text-align: center;
+            margin: 0 0 10px 0;
+            font-size: 24px;
+            font-weight: 500;
+            color: #aaccff;
+        }
+        .main-panel {
+            display: flex;
+            flex-direction: column;  /* 手机默认竖排 */
+            gap: 16px;
+        }
+        .canvas-container {
+            flex: 1;
+            background-color: #0f0f1a;
+            border-radius: 20px;
+            padding: 8px;
+            box-shadow: inset 0 0 8px #00000055;
+        }
+        .plot-container {
+            flex: 1;
+            background-color: #0f0f1a;
+            border-radius: 20px;
+            padding: 8px;
+            box-shadow: inset 0 0 8px #00000055;
+            display: flex;
+            flex-direction: column;
+        }
+        .control-panel {
+            background-color: #1a1a2b;
+            border-radius: 24px;
+            padding: 16px;
+            margin-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: flex-end;
+            justify-content: center;
+            border: 1px solid #3f4b6e;
+        }
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 150px;
+            background-color: #252538;
+            padding: 12px 16px;
+            border-radius: 28px;
+            flex: 1 1 auto;
+        }
+        .slider-group label {
+            font-size: 14px;
+            color: #b0c4de;
+            margin-bottom: 6px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            justify-content: center;
+        }
+        .input-row input[type=range] {
+            flex: 2;
+            min-width: 120px;
+            height: 36px;  /* 增大触摸区域 */
+            cursor: pointer;
+            accent-color: #5f9ea0;
+        }
+        .input-row input[type=number] {
+            flex: 1;
+            width: 70px;
+            background-color: #0f1a2b;
+            border: 1px solid #3e5f77;
+            color: #ffd966;
+            font-size: 16px;
+            font-weight: bold;
+            padding: 8px 6px;
+            border-radius: 30px;
+            text-align: center;
+            font-family: monospace;
+            outline: none;
+        }
+        .info-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin: 12px 0 6px;
+            font-size: 16px;
+            background-color: #252538;
+            padding: 8px 12px;
+            border-radius: 40px;
+        }
+        .info-item {
+            background-color: #1e2a3a;
+            padding: 6px 16px;
+            border-radius: 30px;
+            box-shadow: 0 2px 5px #00000055;
+            white-space: nowrap;
+        }
+        .info-item span {
+            color: #ffd966;
+            font-weight: bold;
+            margin-right: 6px;
+        }
+        .arrow-note {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 16px;
+            justify-content: center;
+            margin: 8px 0 4px;
+            color: #bbd4ff;
+            font-size: 13px;
+        }
+        .note {
+            font-size: 13px;
+            color: #aaa;
+            text-align: center;
+            margin-top: 12px;
+        }
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 4px;
+        }
+        .action-btn {
+            background-color: #5f9ea0;
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            touch-action: manipulation; /* 优化触摸 */
+            transition: 0.2s;
+        }
+        .action-btn:active {
+            transform: scale(0.98);
+            background-color: #7fb9b9;
+        }
+        #pauseBtn {
+            background-color: #b38f5f;
+        }
+        #pauseBtn:active {
+            background-color: #ccaa77;
+        }
+        canvas {
+            width: 100%;
+            height: auto;
+            border-radius: 12px;
+            background-color: #0b0b12;
+            display: block;
+            touch-action: none; /* 防止触摸时页面滚动干扰画布操作（如果需要手势可改为auto） */
+        }
+        /* 大屏幕横排 */
+        @media (min-width: 800px) {
+            .main-panel {
+                flex-direction: row;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="title">⚡ 竖直平面杆模型 · 手机版 ⚡</div>
+
+    <div class="main-panel">
+        <!-- 左侧画布 -->
+        <div class="canvas-container">
+            <canvas id="simCanvas" width="700" height="600"></canvas>
+            <div class="arrow-note">
+                <div><span style="color:#ff6666;">⬆️</span> 弹力 T</div>
+                <div><span style="color:#ffffff;">⬆️</span> 重力 G</div>
+                <div><span style="color:#33ff33;">⬆️</span> Gr</div>
+                <div><span style="color:#cc66ff;">⬆️</span> Gt</div>
+                <div><span style="border-bottom:2px dashed #aaa;">虚线</span> 分解平行四边形</div>
+            </div>
+        </div>
+        <!-- 右侧曲线 -->
+        <div class="plot-container">
+            <h3 style="margin:5px 0; color:#9bb7d4; font-size:18px;">📈 弹力 F(t)</h3>
+            <canvas id="plotCanvas" width="400" height="400"></canvas>
+            <div class="info-bar">
+                <div class="info-item"><span>θ</span> <span id="thetaDisplay">0.0°</span></div>
+                <div class="info-item"><span>T</span> <span id="forceDisplay">0.00 N</span></div>
+                <div class="info-item"><span>|Fnet|</span> <span id="netDisplay">0.00 N</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 控制区 -->
+    <div class="control-panel">
+        <div class="slider-group">
+            <label>🚀 v0 (m/s) 0.5~12</label>
+            <div class="input-row">
+                <input type="range" id="v0Slider" min="0.5" max="12" value="5.0" step="0.1">
+                <input type="number" id="v0Input" min="0.5" max="12" value="5.0" step="0.1">
+            </div>
+        </div>
+        <div class="slider-group">
+            <label>📏 杆长 L (m) 0.8~3.5</label>
+            <div class="input-row">
+                <input type="range" id="lengthSlider" min="0.8" max="3.5" value="2.0" step="0.05">
+                <input type="number" id="lengthInput" min="0.8" max="3.5" value="2.0" step="0.05">
+            </div>
+        </div>
+        <div class="slider-group">
+            <label>📐 初始 θ₀ (°) 0~360</label>
+            <div class="input-row">
+                <input type="range" id="angleSlider" min="0" max="360" value="0" step="1">
+                <input type="number" id="angleInput" min="0" max="360" value="0" step="1">
+            </div>
+        </div>
+        <div class="slider-group">
+            <label>⏳ 轨迹 (s) 0.2~4.0</label>
+            <div class="input-row">
+                <input type="range" id="traceSlider" min="0.2" max="4.0" value="1.8" step="0.1">
+                <input type="number" id="traceInput" min="0.2" max="4.0" value="1.8" step="0.1">
+            </div>
+        </div>
+        <div class="button-group">
+            <button class="action-btn" id="pauseBtn">⏸️ 暂停</button>
+            <button class="action-btn" id="resetBtn">⟲ 重置</button>
+        </div>
+    </div>
+    <div class="note">力矢量放大12倍，虚线为重力分解平行四边形。可缩放页面，触摸调节参数。</div>
+</div>
+
+<script>
+(function() {
+    // ---------- 物理常数 ----------
+    const g = 9.8;            // 重力加速度 m/s^2
+    const m = 1.0;            // 小球质量 1kg
+    const dt = 0.02;          // 仿真步长 (秒)
+    
+    // ---------- 画布引用 ----------
+    const simCanvas = document.getElementById('simCanvas');
+    const plotCanvas = document.getElementById('plotCanvas');
+    const ctxSim = simCanvas.getContext('2d');
+    const ctxPlot = plotCanvas.getContext('2d');
+
+    // ---------- 显示元素 ----------
+    const thetaSpan = document.getElementById('thetaDisplay');
+    const forceSpan = document.getElementById('forceDisplay');
+    const netSpan = document.getElementById('netDisplay');
+
+    // ---------- 滑块 & 输入框 ----------
+    const v0Slider = document.getElementById('v0Slider');
+    const v0Input = document.getElementById('v0Input');
+    const lengthSlider = document.getElementById('lengthSlider');
+    const lengthInput = document.getElementById('lengthInput');
+    const angleSlider = document.getElementById('angleSlider');
+    const angleInput = document.getElementById('angleInput');
+    const traceSlider = document.getElementById('traceSlider');
+    const traceInput = document.getElementById('traceInput');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    // ---------- 可变参数 ----------
+    let L = 2.0;              // 杆长 (m)
+    let v0 = 5.0;             // 初速度 (m/s)
+    let theta0 = 0.0;         // 初始角度 (度), 0=竖直向下
+    let traceDuration = 1.8;   // 轨迹保留时间 (s)
+
+    // ---------- 状态变量 ----------
+    let theta = 0.0;           // 当前角度 (rad), 0=竖直向下
+    let omega = v0 / L;        // 当前角速度 (rad/s)
+    let paused = false;        // 暂停标志
+    
+    // 数据记录
+    let timeHist = [];         // 时间序列 (s)
+    let thetaHist = [];        // 角度历史
+    let forceHist = [];        // 弹力历史
+    let simTime = 0.0;         // 仿真计时
+
+    // 固定点坐标 (画布中心偏上)
+    const originX = 350;
+    const originY = 150;
+
+    // ---------- 自适应缩放：保证整个圆周运动始终在画布内 ----------
+    function getPixelsPerMeter() {
+        const leftMargin = originX - 10;
+        const rightMargin = 700 - originX - 10;
+        const topMargin = originY - 10;
+        const bottomMargin = 600 - originY - 10;
+        const maxRadiusPx = Math.min(leftMargin, rightMargin, topMargin, bottomMargin);
+        return Math.max(10, maxRadiusPx) / L;
+    }
+
+    // 物理坐标 -> 画布坐标
+    function toCanvasCoords(physX, physY) {
+        const scale = getPixelsPerMeter();
+        return { x: originX + physX * scale, y: originY + physY * scale };
+    }
+
+    // 根据角度获取物理坐标
+    function getBallPos(theta) {
+        return { x: L * Math.sin(theta), y: L * Math.cos(theta) };
+    }
+
+    // ---------- 修剪历史 (基于当前 traceDuration) ----------
+    function pruneHistory() {
+        const minTime = simTime - traceDuration;
+        while (timeHist.length > 1 && timeHist[0] < minTime) {
+            timeHist.shift();
+            thetaHist.shift();
+            forceHist.shift();
+        }
+    }
+
+    // ---------- 同步滑块与输入框的值 ----------
+    function syncInputsFromSliders() {
+        v0Input.value = v0.toFixed(1);
+        lengthInput.value = L.toFixed(2);
+        angleInput.value = theta0;
+        traceInput.value = traceDuration.toFixed(1);
+    }
+
+    // 初始化显示
+    syncInputsFromSliders();
+
+    // ---------- 重置到初始条件 (使用 theta0 和 v0) ----------
+    function resetToInitial() {
+        theta = theta0 * Math.PI / 180;  // 度转弧度
+        omega = v0 / L;                  // 切向速度 v0 对应的角速度
+        simTime = 0.0;
+        timeHist = [];
+        thetaHist = [];
+        forceHist = [];
+        recordCurrentState();
+    }
+
+    // 记录当前状态
+    function recordCurrentState() {
+        timeHist.push(simTime);
+        thetaHist.push(theta);
+        const v = L * omega;
+        const cosTheta = Math.cos(theta);
+        const T = m * ( (v*v)/L + g * cosTheta );
+        forceHist.push(T);
+    }
+
+    // ---------- 事件绑定：滑块 ----------
+    v0Slider.addEventListener('input', (e) => {
+        v0 = parseFloat(e.target.value);
+        v0Input.value = v0.toFixed(1);
+    });
+    lengthSlider.addEventListener('input', (e) => {
+        L = parseFloat(e.target.value);
+        lengthInput.value = L.toFixed(2);
+    });
+    angleSlider.addEventListener('input', (e) => {
+        theta0 = parseFloat(e.target.value);
+        angleInput.value = theta0;
+    });
+    traceSlider.addEventListener('input', (e) => {
+        traceDuration = parseFloat(e.target.value);
+        traceInput.value = traceDuration.toFixed(1);
+        pruneHistory(); // 立即修剪历史，即使在暂停状态
+    });
+
+    // ---------- 事件绑定：数字输入框 ----------
+    v0Input.addEventListener('input', (e) => {
+        let val = parseFloat(e.target.value);
+        if (isNaN(val)) return;
+        val = Math.min(12, Math.max(0.5, val));
+        v0 = val;
+        v0Slider.value = val;
+        v0Input.value = val.toFixed(1);
+    });
+    lengthInput.addEventListener('input', (e) => {
+        let val = parseFloat(e.target.value);
+        if (isNaN(val)) return;
+        val = Math.min(3.5, Math.max(0.8, val));
+        L = val;
+        lengthSlider.value = val;
+        lengthInput.value = val.toFixed(2);
+    });
+    angleInput.addEventListener('input', (e) => {
+        let val = parseFloat(e.target.value);
+        if (isNaN(val)) return;
+        val = Math.min(360, Math.max(0, val));
+        theta0 = val;
+        angleSlider.value = val;
+        angleInput.value = val;
+    });
+    traceInput.addEventListener('input', (e) => {
+        let val = parseFloat(e.target.value);
+        if (isNaN(val)) return;
+        val = Math.min(4.0, Math.max(0.2, val));
+        traceDuration = val;
+        traceSlider.value = val;
+        traceInput.value = val.toFixed(1);
+        pruneHistory();
+    });
+
+    // 失去焦点时再次确保范围 (针对手机键盘输入)
+    v0Input.addEventListener('blur', () => {
+        let val = parseFloat(v0Input.value);
+        if (isNaN(val)) val = v0Slider.value;
+        val = Math.min(12, Math.max(0.5, val));
+        v0 = val;
+        v0Slider.value = val;
+        v0Input.value = val.toFixed(1);
+    });
+    lengthInput.addEventListener('blur', () => {
+        let val = parseFloat(lengthInput.value);
+        if (isNaN(val)) val = lengthSlider.value;
+        val = Math.min(3.5, Math.max(0.8, val));
+        L = val;
+        lengthSlider.value = val;
+        lengthInput.value = val.toFixed(2);
+    });
+    angleInput.addEventListener('blur', () => {
+        let val = parseFloat(angleInput.value);
+        if (isNaN(val)) val = angleSlider.value;
+        val = Math.min(360, Math.max(0, val));
+        theta0 = val;
+        angleSlider.value = val;
+        angleInput.value = val;
+    });
+    traceInput.addEventListener('blur', () => {
+        let val = parseFloat(traceInput.value);
+        if (isNaN(val)) val = traceSlider.value;
+        val = Math.min(4.0, Math.max(0.2, val));
+        traceDuration = val;
+        traceSlider.value = val;
+        traceInput.value = val.toFixed(1);
+        pruneHistory();
+    });
+
+    // ---------- 暂停按钮 ----------
+    pauseBtn.addEventListener('click', () => {
+        paused = !paused;
+        pauseBtn.textContent = paused ? '▶️ 继续' : '⏸️ 暂停';
+    });
+
+    // 重置按钮
+    resetBtn.addEventListener('click', resetToInitial);
+
+    // 初始化
+    resetToInitial();
+
+    // ---------- 物理更新 (仅在不暂停时执行) ----------
+    function updatePhysics() {
+        if (paused) return;
+
+        const alpha = - (g / L) * Math.sin(theta);
+        omega += alpha * dt;
+        theta += omega * dt;
+
+        // 角度归一化到 [-pi, pi] 方便积分，但显示时会转换到0~2pi
+        if (theta > Math.PI) theta -= 2 * Math.PI;
+        else if (theta < -Math.PI) theta += 2 * Math.PI;
+
+        simTime += dt;
+        recordCurrentState();
+        pruneHistory();
+    }
+
+    // 绘制带标签的箭头 (力缩放12倍，箭头头部24px)
+    function drawArrowWithLabel(ctx, fromX, fromY, toX, toY, color, width, label, offsetX = 5, offsetY = 5) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8;
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.moveTo(fromX, fromY);
+        ctx.lineTo(toX, toY);
+        ctx.stroke();
+
+        const angle = Math.atan2(toY - fromY, toX - fromX);
+        const arrowSize = 24;
+        const arrowX = toX - arrowSize * 0.35 * Math.cos(angle);
+        const arrowY = toY - arrowSize * 0.35 * Math.sin(angle);
+        ctx.beginPath();
+        ctx.moveTo(toX, toY);
+        ctx.lineTo(arrowX - arrowSize * 0.5 * Math.sin(angle), arrowY + arrowSize * 0.5 * Math.cos(angle));
+        ctx.lineTo(arrowX + arrowSize * 0.5 * Math.sin(angle), arrowY - arrowSize * 0.5 * Math.cos(angle));
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.font = "bold 16px 'Segoe UI', monospace";
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = '#000000';
+        ctx.shadowBlur = 4;
+        const midX = (fromX + toX) / 2 + offsetX;
+        const midY = (fromY + toY) / 2 + offsetY;
+        ctx.fillText(label, midX, midY);
+        ctx.restore();
+    }
+
+    // ---------- 绘制仿真画布 ----------
+    function drawSim() {
+        ctxSim.clearRect(0, 0, 700, 600);
+        const scale = getPixelsPerMeter();
+
+        // 参考圆
+        ctxSim.beginPath();
+        ctxSim.arc(originX, originY, L * scale, 0, 2 * Math.PI);
+        ctxSim.strokeStyle = "#3a4a6b";
+        ctxSim.setLineDash([5, 5]);
+        ctxSim.stroke();
+        ctxSim.setLineDash([]);
+
+        // 固定点
+        ctxSim.beginPath();
+        ctxSim.arc(originX, originY, 6, 0, 2 * Math.PI);
+        ctxSim.fillStyle = "#ffd966";
+        ctxSim.shadowColor = '#ffb347';
+        ctxSim.shadowBlur = 8;
+        ctxSim.fill();
+        ctxSim.shadowBlur = 0;
+        ctxSim.strokeStyle = "#ffffff";
+        ctxSim.lineWidth = 2;
+        ctxSim.stroke();
+
+        // 轨迹
+        if (thetaHist.length > 1) {
+            ctxSim.beginPath();
+            ctxSim.strokeStyle = "#7ec8e0";
+            ctxSim.lineWidth = 2.5;
+            ctxSim.shadowColor = '#7ec8e0';
+            ctxSim.shadowBlur = 6;
+            for (let i = 0; i < thetaHist.length; i++) {
+                const th = thetaHist[i];
+                const phys = getBallPos(th);
+                const { x, y } = toCanvasCoords(phys.x, phys.y);
+                if (i === 0) ctxSim.moveTo(x, y);
+                else ctxSim.lineTo(x, y);
+            }
+            ctxSim.stroke();
+            ctxSim.shadowBlur = 0;
+        }
+
+        // 小球当前位置
+        const physBall = getBallPos(theta);
+        const ballCanvas = toCanvasCoords(physBall.x, physBall.y);
+        const ballX = ballCanvas.x, ballY = ballCanvas.y;
+
+        // 杆
+        ctxSim.beginPath();
+        ctxSim.moveTo(originX, originY);
+        ctxSim.lineTo(ballX, ballY);
+        ctxSim.strokeStyle = "#c0c0c0";
+        ctxSim.lineWidth = 3;
+        ctxSim.shadowColor = '#aaa';
+        ctxSim.shadowBlur = 8;
+        ctxSim.stroke();
+
+        // 小球
+        ctxSim.beginPath();
+        ctxSim.arc(ballX, ballY, 12, 0, 2 * Math.PI);
+        ctxSim.fillStyle = "#f5b342";
+        ctxSim.shadowColor = '#f0a500';
+        ctxSim.shadowBlur = 15;
+        ctxSim.fill();
+        ctxSim.strokeStyle = "#ffffff";
+        ctxSim.lineWidth = 2;
+        ctxSim.stroke();
+        ctxSim.shadowBlur = 0;
+
+        // ---------- 力的计算 ----------
+        const v = L * omega;
+        const cosTheta = Math.cos(theta);
+        const sinTheta = Math.sin(theta);
+
+        let T = m * ( (v*v)/L + g * cosTheta );
+
+        const r_in_X = -sinTheta;
+        const r_in_Y = -cosTheta;
+        const t_ccw_X = cosTheta;
+        const t_ccw_Y = -sinTheta;
+
+        const Gx = 0;
+        const Gy = m * g;
+
+        const G_r_mag = Gx * r_in_X + Gy * r_in_Y;   // = -mg cosθ
+        const G_t_mag = Gx * t_ccw_X + Gy * t_ccw_Y; // = -mg sinθ
+
+        const G_r_X = G_r_mag * r_in_X;
+        const G_r_Y = G_r_mag * r_in_Y;
+        const G_t_X = G_t_mag * t_ccw_X;
+        const G_t_Y = G_t_mag * t_ccw_Y;
+
+        const Frod_X = T * r_in_X;
+        const Frod_Y = T * r_in_Y;
+
+        const Fnet_X = Frod_X + Gx;
+        const Fnet_Y = Frod_Y + Gy;
+
+        const forceScale = 12.0;
+
+        const gEndX = ballX + Gx * forceScale;
+        const gEndY = ballY + Gy * forceScale;
+        const rEndX = ballX + G_r_X * forceScale;
+        const rEndY = ballY + G_r_Y * forceScale;
+        const tEndX = ballX + G_t_X * forceScale;
+        const tEndY = ballY + G_t_Y * forceScale;
+
+        // 绘制重力分解平行四边形 (白色虚线)
+        ctxSim.save();
+        ctxSim.strokeStyle = "#ffffff";
+        ctxSim.lineWidth = 1.5;
+        ctxSim.setLineDash([6, 4]);
+        ctxSim.beginPath();
+        ctxSim.moveTo(ballX, ballY);
+        ctxSim.lineTo(rEndX, rEndY);
+        ctxSim.lineTo(gEndX, gEndY);
+        ctxSim.lineTo(tEndX, tEndY);
+        ctxSim.closePath();
+        ctxSim.stroke();
+        ctxSim.restore();
+
+        // 绘制箭头
+        drawArrowWithLabel(ctxSim, ballX, ballY, rEndX, rEndY, '#33ff33', 2.5, 'Gr', 5, -20);
+        drawArrowWithLabel(ctxSim, ballX, ballY, tEndX, tEndY, '#cc66ff', 2.5, 'Gt', 5, 15);
+        drawArrowWithLabel(ctxSim, ballX, ballY, gEndX, gEndY, '#ffffff', 3.5, 'G', -25, -25);
+        drawArrowWithLabel(ctxSim, ballX, ballY, 
+                           ballX + Frod_X * forceScale, ballY + Frod_Y * forceScale, 
+                           '#ff6666', 6.0, 'T', -20, -15);
+
+        // 角度显示
+        let displayTheta = theta;
+        if (displayTheta < 0) displayTheta += 2 * Math.PI;
+        const thetaDeg = (displayTheta * 180 / Math.PI).toFixed(1);
+        thetaSpan.innerText = thetaDeg + '°';
+        forceSpan.innerText = T.toFixed(2) + ' N';
+        const netMag = Math.sqrt(Fnet_X*Fnet_X + Fnet_Y*Fnet_Y).toFixed(2);
+        netSpan.innerText = netMag + ' N';
+
+        ctxSim.font = "bold 16px 'Segoe UI', monospace";
+        ctxSim.fillStyle = "#e0e0ff";
+        ctxSim.fillText(`θ = ${thetaDeg}°`, 20, 45);
+        ctxSim.fillStyle = "#ffb3b3";
+        ctxSim.fillText(`T = ${T.toFixed(2)} N`, 20, 80);
+        ctxSim.fillStyle = "#a3d0ff";
+        ctxSim.fillText(`|Fnet| = ${netMag} N`, 20, 115);
+    }
+
+    // ---------- 绘制右侧力曲线 ----------
+    function drawPlot() {
+        ctxPlot.clearRect(0, 0, 400, 400);
+        ctxPlot.fillStyle = "#101018";
+        ctxPlot.fillRect(0, 0, 400, 400);
+
+        if (forceHist.length < 2) return;
+
+        ctxPlot.strokeStyle = "#5a6a8a";
+        ctxPlot.lineWidth = 1;
+        ctxPlot.beginPath();
+        ctxPlot.moveTo(50, 350);
+        ctxPlot.lineTo(380, 350);
+        ctxPlot.moveTo(50, 50);
+        ctxPlot.lineTo(50, 350);
+        ctxPlot.stroke();
+
+        ctxPlot.font = "12px 'Segoe UI'";
+        ctxPlot.fillStyle = "#b0c0d0";
+        ctxPlot.fillText("时间 (s)", 300, 380);
+        ctxPlot.fillText("力 T (N)", 10, 40);
+
+        let minF = Math.min(...forceHist);
+        let maxF = Math.max(...forceHist);
+        const range = Math.max(0.1, maxF - minF);
+        const tMin = timeHist[0];
+        const tMax = timeHist[timeHist.length-1];
+        const tRange = Math.max(0.1, tMax - tMin);
+
+        ctxPlot.beginPath();
+        ctxPlot.strokeStyle = "#ffaa66";
+        ctxPlot.lineWidth = 2.5;
+        ctxPlot.shadowColor = '#ffaa66';
+        ctxPlot.shadowBlur = 6;
+        for (let i = 0; i < timeHist.length; i++) {
+            const x = 60 + (timeHist[i] - tMin) / tRange * 310;
+            const y = 340 - (forceHist[i] - minF) / range * 250;
+            if (i === 0) ctxPlot.moveTo(x, y);
+            else ctxPlot.lineTo(x, y);
+        }
+        ctxPlot.stroke();
+        ctxPlot.shadowBlur = 0;
+
+        if (minF < 0 && maxF > 0) {
+            const yZero = 340 - (0 - minF) / range * 250;
+            ctxPlot.beginPath();
+            ctxPlot.strokeStyle = "#aaaaaa";
+            ctxPlot.setLineDash([4, 4]);
+            ctxPlot.moveTo(60, yZero);
+            ctxPlot.lineTo(370, yZero);
+            ctxPlot.stroke();
+            ctxPlot.setLineDash([]);
+        }
+    }
+
+    // ---------- 动画循环 ----------
+    function animate() {
+        pruneHistory();
+        if (!paused) {
+            for (let i = 0; i < 2; i++) {
+                updatePhysics();
+            }
+        }
+        drawSim();
+        drawPlot();
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+})();
+</script>
+</body>
+</html>
